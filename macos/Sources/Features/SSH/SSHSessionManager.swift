@@ -2,26 +2,23 @@ import AppKit
 import SwiftUI
 
 @MainActor
-final class SSHSessionManagerController: NSWindowController, NSWindowDelegate {
+final class SSHSessionManagerController: NSWindowController {
     static let shared = SSHSessionManagerController()
     private let store = SSHSessionStore()
     private var ghostty: Ghostty.App?
     private var editingMonitor: Any?
-    private var presenting = false
-    private var pendingLaunch: (() -> Void)?
     private weak var connectionParent: NSWindow?
 
     private init() {
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1302, height: 520),
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 820, height: 520),
                               styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
         window.title = "SSH Connections"
-        window.minSize = NSSize(width: 1080, height: 400)
+        window.minSize = NSSize(width: 700, height: 400)
         window.isReleasedWhenClosed = false
         super.init(window: window)
-        window.delegate = self
         window.isRestorable = false
         window.contentView = NSHostingView(rootView: SSHSessionManager(store: store, dismiss: { [weak self] in
-            self?.dismissModal()
+            self?.dismissManager()
         }) { [weak self] profile, newWindow in
             self?.connect(profile, newWindow: newWindow)
         })
@@ -37,31 +34,17 @@ final class SSHSessionManagerController: NSWindowController, NSWindowDelegate {
 
     func show(_ ghostty: Ghostty.App) {
         guard let window else { return }
-        if presenting {
-            window.makeKeyAndOrderFront(nil)
-            return
-        }
         self.ghostty = ghostty
-        connectionParent = TerminalController.preferredParent?.window
-        presenting = true
+        // Remember the terminal the manager was opened from, before the manager becomes key.
+        if !window.isVisible { connectionParent = TerminalController.preferredParent?.window }
+        // A regular (non-modal) window: NSApp.runModal blocks the default run loop mode,
+        // which prevents SwiftUI menu actions and sheets (e.g. the connection editor) from appearing.
         showWindow(nil)
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
-        NSApp.runModal(for: window)
-        window.orderOut(nil)
-        presenting = false
-        connectionParent = nil
-        let launch = pendingLaunch
-        pendingLaunch = nil
-        launch?()
     }
 
-    func windowWillClose(_ notification: Notification) {
-        dismissModal()
-    }
-
-    private func dismissModal() {
-        if let window, NSApp.modalWindow === window { NSApp.stopModal() }
+    private func dismissManager() {
         window?.orderOut(nil)
     }
 
@@ -71,11 +54,8 @@ final class SSHSessionManagerController: NSWindowController, NSWindowDelegate {
             guard Bundle.main.executableURL != nil else { throw SSHError.message("Ghostty executable could not be located.") }
             let specification = try SSHRuntime.prepare(profile)
             let parent = connectionParent ?? TerminalController.preferredParent?.window
-            pendingLaunch = { [weak self] in
-                guard let self else { SSHRuntime.discard(specification); return }
-                self.openConnection(ghostty, specification: specification, newWindow: newWindow, parent: parent)
-            }
-            dismissModal()
+            dismissManager()
+            openConnection(ghostty, specification: specification, newWindow: newWindow, parent: parent)
         } catch { store.error = error.localizedDescription }
     }
 

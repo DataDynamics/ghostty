@@ -107,3 +107,10 @@ Consumes store/runtime and existing TerminalController APIs.
 - Present the connection manager app-modally. Guard Command-S reentry, provide Close/Escape dismissal, and stop modality on titlebar close.
 - Preserve the original terminal parent. Validate and prepare the connection while the manager is visible, then launch only after the modal loop returns.
 - Code review corrected list Escape interception and deferred terminal activation until after modal unwind. Tests omitted at user request; validate via optimized app build.
+
+## Regular window presentation and narrower layout
+
+- Replace `NSApp.runModal` with a regular window. The modal run loop prevented SwiftUI menu actions and sheets, so Add → New Connection… showed nothing.
+- Reduce manager width from 1302 to 820, minimum width from 1080 to 700, and editor width from 890 to 560.
+- Launch connections directly after hiding the manager, using the terminal window the manager was opened from.
+- Restore the `xterm-ghostty` → `xterm-256color` fallback for profiles that inherit the local TERM, which the settings expansion had dropped.

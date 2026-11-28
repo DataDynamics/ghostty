@@ -113,6 +113,11 @@ enum SSHRuntime {
             environment.removeValue(forKey: specificationKey)
             if original.profile.terminalType != .inherited {
                 environment["TERM"] = original.profile.terminalType.rawValue
+            } else if environment["TERM"] == "xterm-ghostty" {
+                // This path bypasses `ghostty +ssh`, which installs remote terminfo
+                // or falls back to xterm-256color. Do not inherit xterm-ghostty
+                // without ensuring that the remote host can interpret it.
+                environment["TERM"] = "xterm-256color"
             }
             // Keep the user's character locale intact. Only authentication prompt
             // language must be stable; LC_ALL=C would break multibyte shell editing.

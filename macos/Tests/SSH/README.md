@@ -34,9 +34,10 @@ Native arm64 GhosttyKit and Debug app builds succeeded after installing Nushell 
 
 ## Connection settings update
 
-The manager opens with Command-S and a 1302-point initial width (a further 20% increase).
-The manager is app-modal and closes on Close, Escape, or connection launch.
-The editor width is 890 points. Connection rows show username and host separately. All manager text inputs,
+The manager opens with Command-S and an 820-point initial width (700-point minimum).
+The manager is a regular window (not app-modal, so SwiftUI menus and sheets work)
+and closes on Close, Escape, or connection launch.
+The editor width is 560 points. Connection rows show username and host separately. All manager text inputs,
 including password/passphrase fields, support explicit Command-C/V/X/A/Z
 editing through a window-scoped event monitor.
 
